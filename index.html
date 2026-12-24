@@ -31,25 +31,29 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px 16px;
+      padding: 20px 16px;
     }
 
     .container {
       width: 100%;
       max-width: 960px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       opacity: 1;
     }
 
     header {
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+      width: 100%;
     }
 
     h1 {
-      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
       font-weight: 700;
       letter-spacing: -0.02em;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .controls {
@@ -87,9 +91,9 @@
 
     .compare-wrap {
       position: relative;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      max-height: 80vh;
+      width: fit-content;
+      max-width: 100%;
+      max-height: 78vh;
       margin: 0 auto;
       border-radius: var(--radius);
       overflow: hidden;
@@ -100,25 +104,30 @@
       -webkit-user-select: none;
       touch-action: none;
       cursor: ew-resize;
+      line-height: 0;
     }
 
-    .compare-img {
+    .compare-after {
+      display: block;
+      max-width: 100%;
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      pointer-events: none;
+      position: relative;
+      z-index: 1;
+    }
+
+    .compare-before {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       pointer-events: none;
       display: block;
-    }
-
-    .compare-before {
       z-index: 2;
       clip-path: inset(0 calc(100% - var(--pos)) 0 0);
-    }
-
-    .compare-after {
-      z-index: 1;
     }
 
     .label {
@@ -136,6 +145,7 @@
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.16);
       pointer-events: none;
+      line-height: 1.2;
     }
 
     .label-before {
@@ -175,6 +185,7 @@
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
       font-size: 16px;
       font-weight: 700;
+      line-height: 1;
     }
 
     .compare-wrap:focus-visible {
@@ -206,15 +217,13 @@
     >
       <img
         id="imgAfter"
-        class="compare-img compare-after"
-        src="after.jpeg"
+        class="compare-after"
         alt="После"
         draggable="false"
       />
       <img
         id="imgBefore"
-        class="compare-img compare-before"
-        src="before.jpeg"
+        class="compare-before"
         alt="До"
         draggable="false"
       />
@@ -238,40 +247,45 @@
         var isDragging = false;
         var currentPos = 50;
 
-        function makeFallbackSvg(labelText, bgHex) {
+        var extensions = ['.jpeg', '.jpg', '.png', '.JPEG', '.JPG', '.PNG'];
+
+        function makeFallbackSvg(baseName, bgHex) {
           var svg =
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">' +
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">' +
             '<rect width="800" height="1000" fill="' + bgHex + '"/>' +
-            '<text x="400" y="485" fill="#e5e7eb" font-family="Arial, sans-serif" font-size="32" text-anchor="middle" font-weight="bold">' +
-            labelText +
+            '<text x="400" y="475" fill="#e5e7eb" font-family="Arial, sans-serif" font-size="30" text-anchor="middle" font-weight="bold">Не найден файл ' +
+            baseName +
             '</text>' +
-            '<text x="400" y="535" fill="#9ca3af" font-family="Arial, sans-serif" font-size="22" text-anchor="middle">Поместите файл рядом с index.html</text>' +
+            '<text x="400" y="525" fill="#9ca3af" font-family="Arial, sans-serif" font-size="22" text-anchor="middle">Поддерживаются: .jpeg, .jpg, .png</text>' +
+            '<text x="400" y="560" fill="#6b7280" font-family="Arial, sans-serif" font-size="18" text-anchor="middle">Поместите файл рядом с index.html</text>' +
             '</svg>';
           return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
         }
 
-        imgBefore.addEventListener('error', function () {
-          if (!imgBefore.dataset.fallback) {
-            imgBefore.dataset.fallback = '1';
-            imgBefore.src = makeFallbackSvg('Не найден файл before.jpeg', '#1e2430');
-          }
-        });
+        function loadUniversalImage(img, baseName, bgHex) {
+          var index = 0;
 
-        imgAfter.addEventListener('error', function () {
-          if (!imgAfter.dataset.fallback) {
-            imgAfter.dataset.fallback = '1';
-            imgAfter.src = makeFallbackSvg('Не найден файл after.jpeg', '#172026');
+          function tryNext() {
+            if (index >= extensions.length) {
+              img.dataset.fallback = '1';
+              img.src = makeFallbackSvg(baseName + ' (.jpeg / .jpg / .png)', bgHex);
+              return;
+            }
+            img.src = baseName + extensions[index];
+            index += 1;
           }
-        });
 
-        function updateAspectRatio(img) {
-          if (img && img.naturalWidth && img.naturalHeight && !img.dataset.fallback) {
-            slider.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
-          }
+          img.addEventListener('error', function () {
+            if (!img.dataset.fallback) {
+              tryNext();
+            }
+          });
+
+          tryNext();
         }
 
-        imgAfter.addEventListener('load', function () { updateAspectRatio(imgAfter); });
-        imgBefore.addEventListener('load', function () { updateAspectRatio(imgBefore); });
+        loadUniversalImage(imgAfter, 'after', '#172026');
+        loadUniversalImage(imgBefore, 'before', '#1e2430');
 
         function setPosition(percent) {
           currentPos = Math.max(0, Math.min(100, percent));
