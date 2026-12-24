@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Преображение</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --border: rgba(255, 255, 255, 0.12);
+      --radius: 16px;
+      --pos: 50%;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      opacity: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .controls {
+      display: inline-flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .btn:hover {
+      color: var(--text);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      color: #0b0e14;
+    }
+
+    .compare-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 80vh;
+      margin: 0 auto;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+
+    .compare-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      display: block;
+    }
+
+    .compare-before {
+      z-index: 2;
+      clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+    }
+
+    .compare-after {
+      z-index: 1;
+    }
+
+    .label {
+      position: absolute;
+      top: 14px;
+      z-index: 4;
+      background: rgba(15, 17, 21, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+    }
+
+    .label-before {
+      left: 14px;
+    }
+
+    .label-after {
+      right: 14px;
+    }
+
+    .handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--pos);
+      width: 2px;
+      background: #fff;
+      z-index: 5;
+      transform: translateX(-50%);
+      pointer-events: none;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .handle-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.96);
+      color: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .compare-wrap:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Преображение</h1>
+      <div class="controls" role="group" aria-label="Быстрое переключение">
+        <button class="btn" type="button" data-pos="100">Показать ДО</button>
+        <button class="btn active" type="button" data-pos="50">50 / 50</button>
+        <button class="btn" type="button" data-pos="0">Показать ПОСЛЕ</button>
+      </div>
+    </header>
+
+    <div
+      class="compare-wrap"
+      id="compareSlider"
+      tabindex="0"
+      role="slider"
+      aria-label="Сравнение изображений ДО и ПОСЛЕ"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="50"
+    >
+      <img
+        id="imgAfter"
+        class="compare-img compare-after"
+        src="after.jpeg"
+        alt="После"
+        draggable="false"
+      />
+      <img
+        id="imgBefore"
+        class="compare-img compare-before"
+        src="before.jpeg"
+        alt="До"
+        draggable="false"
+      />
+
+      <span class="label label-before">ДО</span>
+      <span class="label label-after">ПОСЛЕ</span>
+
+      <div class="handle" aria-hidden="true">
+        <div class="handle-knob">&#x2194;</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      try {
+        var slider = document.getElementById('compareSlider');
+        var imgBefore = document.getElementById('imgBefore');
+        var imgAfter = document.getElementById('imgAfter');
+        var buttons = document.querySelectorAll('.btn[data-pos]');
+        var isDragging = false;
+        var currentPos = 50;
+
+        function makeFallbackSvg(labelText, bgHex) {
+          var svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">' +
+            '<rect width="800" height="1000" fill="' + bgHex + '"/>' +
+            '<text x="400" y="485" fill="#e5e7eb" font-family="Arial, sans-serif" font-size="32" text-anchor="middle" font-weight="bold">' +
+            labelText +
+            '</text>' +
+            '<text x="400" y="535" fill="#9ca3af" font-family="Arial, sans-serif" font-size="22" text-anchor="middle">Поместите файл рядом с index.html</text>' +
+            '</svg>';
+          return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        imgBefore.addEventListener('error', function () {
+          if (!imgBefore.dataset.fallback) {
+            imgBefore.dataset.fallback = '1';
+            imgBefore.src = makeFallbackSvg('Не найден файл before.jpeg', '#1e2430');
+          }
+        });
+
+        imgAfter.addEventListener('error', function () {
+          if (!imgAfter.dataset.fallback) {
+            imgAfter.dataset.fallback = '1';
+            imgAfter.src = makeFallbackSvg('Не найден файл after.jpeg', '#172026');
+          }
+        });
+
+        function updateAspectRatio(img) {
+          if (img && img.naturalWidth && img.naturalHeight && !img.dataset.fallback) {
+            slider.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
+          }
+        }
+
+        imgAfter.addEventListener('load', function () { updateAspectRatio(imgAfter); });
+        imgBefore.addEventListener('load', function () { updateAspectRatio(imgBefore); });
+
+        function setPosition(percent) {
+          currentPos = Math.max(0, Math.min(100, percent));
+          slider.style.setProperty('--pos', currentPos + '%');
+          slider.setAttribute('aria-valuenow', Math.round(currentPos));
+
+          buttons.forEach(function (btn) {
+            var target = Number(btn.getAttribute('data-pos'));
+            btn.classList.toggle('active', Math.abs(currentPos - target) < 1);
+          });
+        }
+
+        function updateFromClientX(clientX) {
+          var rect = slider.getBoundingClientRect();
+          if (!rect.width) return;
+          var pct = ((clientX - rect.left) / rect.width) * 100;
+          setPosition(pct);
+        }
+
+        slider.addEventListener('pointerdown', function (e) {
+          isDragging = true;
+          slider.setPointerCapture(e.pointerId);
+          updateFromClientX(e.clientX);
+        });
+
+        slider.addEventListener('pointermove', function (e) {
+          if (!isDragging) return;
+          updateFromClientX(e.clientX);
+        });
+
+        slider.addEventListener('pointerup', function (e) {
+          isDragging = false;
+          if (slider.hasPointerCapture(e.pointerId)) {
+            slider.releasePointerCapture(e.pointerId);
+          }
+        });
+
+        slider.addEventListener('pointercancel', function () {
+          isDragging = false;
+        });
+
+        slider.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            setPosition(currentPos - 5);
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            setPosition(currentPos + 5);
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            setPosition(0);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            setPosition(100);
+          }
+        });
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setPosition(Number(btn.getAttribute('data-pos')));
+          });
+        });
+
+        setPosition(50);
+      } catch (err) {
+        console.error('Ошибка инициализации слайдера:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
